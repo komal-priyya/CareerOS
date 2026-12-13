@@ -1,5 +1,5 @@
 const  Opportunity= require ( "../models/Opportunity.js");
-
+const { fetchRemotiveJobs } = require("../services/remotiveService");
 const getOpportunities = async (req, res) => {
   try {
     const opportunities = await Opportunity.find({
@@ -98,4 +98,34 @@ const getMyOpportunities = async (req, res) => {
   }
 };
 
-module.exports = { createOpportunity,getOpportunities,getMyOpportunities };
+const discoverOpportunities = async (req, res) => {
+  try {
+    const jobs = await fetchRemotiveJobs();
+
+    const opportunities = jobs.map((job) => ({
+      externalId: job.id,
+      title: job.title,
+      organization: job.company_name,
+      description: job.description,
+      applicationUrl: job.url,
+      location: job.candidate_required_location,
+      publishedAt: job.publication_date,
+      source: "Remotive",
+    }));
+
+    return res.status(200).json({
+      success: true,
+      opportunities,
+    });
+  } catch (error) {
+    console.error("Discover opportunities error:", error);
+
+    return res.status(502).json({
+      success: false,
+      message: "Unable to fetch opportunities right now",
+    });
+  }
+};
+
+
+module.exports = { createOpportunity,getOpportunities,getMyOpportunities ,discoverOpportunities};
