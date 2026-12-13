@@ -1,5 +1,5 @@
 const  Opportunity= require ( "../models/Opportunity.js");
-const { fetchRemotiveJobs } = require("../services/remotiveService");
+const { fetchJobsForceJobs } = require("../services/jobsForceService");
 const getOpportunities = async (req, res) => {
   try {
     const opportunities = await Opportunity.find({
@@ -78,6 +78,35 @@ const createOpportunity = async (req, res) => {
   }
 };
 
+const updateOpportunity = async (req, res) => {
+  try {
+    const allowedFields = ["title", "organization", "type", "description", "deadline", "applicationUrl", "skills", "visibility", "reviewStatus"];
+    const updates = Object.fromEntries(
+      Object.entries(req.body).filter(([key]) => allowedFields.includes(key))
+    );
+    if (updates.deadline === "") updates.deadline = null;
+    const opportunity = await Opportunity.findOneAndUpdate(
+      { _id: req.params.id, addedBy: req.user._id },
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
+    if (!opportunity) return res.status(404).json({ message: "Opportunity not found" });
+    return res.json({ success: true, opportunity });
+  } catch (error) {
+    return res.status(400).json({ success: false, message: error.message || "Unable to update opportunity" });
+  }
+};
+
+const deleteOpportunity = async (req, res) => {
+  try {
+    const opportunity = await Opportunity.findOneAndDelete({ _id: req.params.id, addedBy: req.user._id });
+    if (!opportunity) return res.status(404).json({ message: "Opportunity not found" });
+    return res.status(200).json({ success: true, message: "Opportunity deleted" });
+  } catch (error) {
+    return res.status(400).json({ success: false, message: "Unable to delete opportunity" });
+  }
+};
+
 const getMyOpportunities = async (req, res) => {
   try {
     const opportunities = await Opportunity.find({
@@ -100,32 +129,45 @@ const getMyOpportunities = async (req, res) => {
 
 const discoverOpportunities = async (req, res) => {
   try {
-    const jobs = await fetchRemotiveJobs();
-
-    const opportunities = jobs.map((job) => ({
+    const { q, city, job_type: jobType, page } = req.query;
+    const result = await fetchJobsForceJobs({ query: q, city, jobType, page });
+    const opportunities = result.results.map((job) => ({
       externalId: job.id,
       title: job.title,
-      organization: job.company_name,
-      description: job.description,
-      applicationUrl: job.url,
-      location: job.candidate_required_location,
-      publishedAt: job.publication_date,
-      source: "Remotive",
+      organization: job.hiring.display,
+      description: job.summary,
+      applicationUrl: job.apply_url,
+      sourceUrl: job.url,
+      source: "JobsForce India",
+      location: [job.location.city, job.location.state].filter(Boolean).join(", ") || (job.location.remote ? "Remote" : "India"),
+      type: job.job_type || "other",
+      workMode: job.work_mode,
+      salary: job.salary?.label || null,
+      postedAt: job.posted_date,
+      deadline: job.valid_through,
+      experience: job.experience?.label || null,
+      fresherFriendly: job.experience?.fresher_friendly || false,
     }));
 
     return res.status(200).json({
       success: true,
       opportunities,
+      total: result.total,
+      page: result.page,
+      hasMore: result.has_more,
+      nextPage: result.next_page,
+      notes: result.notes,
+      browseUrl: result.browse_url,
     });
   } catch (error) {
     console.error("Discover opportunities error:", error);
 
     return res.status(502).json({
       success: false,
-      message: "Unable to fetch opportunities right now",
+      message: error.message || "Unable to fetch opportunities right now",
     });
   }
 };
 
 
-module.exports = { createOpportunity,getOpportunities,getMyOpportunities ,discoverOpportunities};
+module.exports = { createOpportunity, updateOpportunity, deleteOpportunity, getOpportunities, getMyOpportunities, discoverOpportunities };
