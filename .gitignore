@@ -1,9 +1,8 @@
-backend/node_modules/
-frontend/node_modules/
+node_modules/
 
 .env
-backend/.env
-frontend/.env
+.env.*
+!.env.example
 
 dist/
 .DS_Store

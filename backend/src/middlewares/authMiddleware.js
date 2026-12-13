@@ -25,12 +25,13 @@ if(!user){
 }
 req.user = user
 next()}
-catch(error){
-    console.error(error)
+catch (error) {
+    console.error("Authentication failed:", error);
+
     return res.status(401).json({
-        sucsess:false,
-        message:"Invalid or Expired Token"
-    })
+        success: false,
+        message: "Invalid or expired token"
+    });
 }
 }
 module.exports= protectRoute
