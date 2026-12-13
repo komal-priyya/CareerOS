@@ -6,11 +6,14 @@ const cors = require("cors");
 const connectDB= require("./src/db/db");
 const authRoutes= require("./src/routes/authRoutes.js");
 const cookieParser = require("cookie-parser");
+const interviewRoutes = require('./src/routes/interviewRoutes');
+const interviewPracticeRoutes = require('./src/routes/interviewPracticeRoutes');
+const knowledgeRoutes = require('./src/routes/knowledgeRoutes');
+const mentorRoutes = require('./src/routes/mentorRoutes');
 
 const path = require("path");
 const app = express();
 
-connectDB()
 app.use(
   cors({
     origin: "http://localhost:5173",
@@ -32,7 +35,15 @@ app.use('/api/auth',authRoutes);
 
 app.use('/api/tasks',TaskRoutes)
 app.use("/api/opportunities", opportunityRoutes);
+app.use('/api/interviews', interviewRoutes);
+app.use('/api/interview-practice', interviewPracticeRoutes);
+app.use('/api/knowledge', knowledgeRoutes);
+app.use('/api/mentor', mentorRoutes);
 
-app.listen(5000, () => {
-  console.log("Server running on port 5000")
-})
+app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
+
+const start = async () => {
+  await connectDB();
+  app.listen(5000, () => console.log('Server running on port 5000'));
+};
+start();
