@@ -21,6 +21,11 @@ const userSchema = new mongoose.Schema({
             required:true,
             select:false,
         },
+        profilePicture: {
+            type: String,
+            default: ""
+        },
+        // Retain the old field so existing photos can still be read.
         profilePhoto:{
 type:String,
 default:""

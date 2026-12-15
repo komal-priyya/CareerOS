@@ -7,7 +7,7 @@ const uploadDir = path.join(__dirname, "../../uploads");
 fs.mkdirSync(uploadDir, { recursive: true });
 const storage = multer.diskStorage({
     destination:(req,file,cb)=>{
-        cb(null, "uploads/");
+        cb(null, uploadDir);
           // Where should the image be saved
     },
     filename: (req,file,cb)=>{
@@ -22,18 +22,24 @@ const storage = multer.diskStorage({
 
 
 
+const allowedTypes = new Set([
+  "image/jpeg", "image/png", "image/webp", "image/gif",
+  "application/pdf", "text/plain", "text/markdown", "text/csv",
+  "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+]);
+
 const upload = multer({
   storage,
   fileFilter: (req, file, cb) => {
-    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-
-    if (!allowedTypes.includes(file.mimetype)) {
-      return cb(new Error("Only JPG, PNG and WebP images are allowed"));
+    if (!allowedTypes.has(file.mimetype)) {
+      return cb(new Error("Upload a PDF, text, image, Word, Excel, or PowerPoint file"));
     }
 
     cb(null, true);
   },
-  limits: { fileSize: 2 * 1024 * 1024 }
+  limits: { fileSize: 10 * 1024 * 1024 }
 });
 
 module.exports = upload;

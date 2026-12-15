@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { useEffect } from 'react'
+import { useState } from 'react'
+import AuthLayout from '../components/AuthLayout'
 import { Link, useNavigate } from 'react-router-dom'
 
 const Login =  () => {
@@ -9,9 +9,7 @@ const [FormData, setFormData] = useState(() => ({
   email:"",
   password: ""
 }));
-// useEffect(() => {
-//   localStorage.setItem("loginEmail", FormData.email);
-// }, [FormData.email]);
+
 
 
     const [loading,setLoading]=useState()
@@ -28,6 +26,7 @@ const handleChange = (e)=>{
     const handleSubmit = async(e)=>{
         e.preventDefault()
 try{
+    setError('')
     setLoading(true)
         const response = await fetch(`http://localhost:5000/api/auth/login`,{
 
@@ -47,11 +46,11 @@ body:JSON.stringify({
 
  if(!response.ok){
 
-    alert(data.message || "user login failed");
+    setError(data.message || "Login failed");
     return
  }
 
- alert("login successfully")
+
   navigate("/dashboard", { replace: true });
 
 }
@@ -66,45 +65,13 @@ setLoading(false)
 
 
  
-  return (
-    <div>
-        
-        <div>
-  <h2> Login</h2>
-
-
-<form onSubmit={handleSubmit}>
-
-        
-
-          <div>
-
-            <label htmlFor="email">email</label>
-            <input type="email" name='email' id ='email'
-            value={FormData.email}
-            placeholder='Enter your email' onChange={handleChange} />
-
-          </div>
-          <div>
-            
-            <label htmlFor="password">password</label>
-            <input type="password" name='password' id ='password'
-              value={FormData.password}
-            placeholder='Enter your password' onChange={handleChange} />
-
-          </div>
-
-<button type ="submit" disabled={loading}>{loading ? "logging In  " : "Login "}</button>
-
-</form>
-    <p>Don't have account? 
-        <Link to='/register' >Create</Link>
-    </p>
-        </div>
-        
-        
-       </div>
-  )
-
+  return <AuthLayout title="Sign in">
+    <form className="account-form" onSubmit={handleSubmit}>
+      <label htmlFor="email">Email address<input id="email" type="email" name="email" autoComplete="email" required value={FormData.email} placeholder="you@example.com" onChange={handleChange} /></label>
+      <label htmlFor="password">Password<input id="password" type="password" name="password" autoComplete="current-password" required value={FormData.password} placeholder="Enter your password" onChange={handleChange} /></label>
+      {error && <p className="account-error" role="alert">{error}</p>}
+      <button className="account-primary" type="submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button>
+    </form><p className="auth-switch">New to CareerOS? <Link to="/register">Create an account</Link></p>
+  </AuthLayout>;
 }
-export default Login
+export default Login;

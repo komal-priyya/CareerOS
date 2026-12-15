@@ -1,4 +1,5 @@
-import  react, { useState } from 'react';
+import AuthLayout from '../components/AuthLayout';
+import { useState } from 'react';
 import { useEffect } from 'react';
 import {Link, useNavigate} from 'react-router-dom'
  
@@ -7,7 +8,7 @@ const Register= () =>{
 const [FormData, setFormData] = useState(() => {
   const saved = localStorage.getItem("careerOS-register-draft");
 
-  let draft = {};
+  let draft;
 
   try {
     draft = saved ? JSON.parse(saved) : {};
@@ -36,13 +37,6 @@ useEffect(() => {
 const [error,setError]=useState('')
 const [loading,setLoading]=useState(false);
 
- const passwordRules = {
-  hasEightCharacters: (FormData.password ?? "").length >= 8,
-    hasUppercase: /[A-Z]/.test(FormData.password),
-    hasLowercase: /[a-z]/.test(FormData.password),
-    hasNumber: /[0-9]/.test(FormData.password),
-    hasSpecialCharacter: /[!@#$%^&*]/.test(FormData.password),
-  };
 const handleChange = (e)=>{
 
     setFormData({
@@ -79,11 +73,11 @@ const data = await response.json();
 
 if(!response.ok){
     console.log(data.message)
-alert(data.message || 'user  creation failed');
+setError(data.message || 'Account creation failed');
 return;
 }
 
-alert("Account created successfully")
+localStorage.removeItem("careerOS-register-draft");
   navigate("/dashboard");
 }catch(error){
 console.error("Registration error :", error);
@@ -94,88 +88,15 @@ finally {
     }
 };
 
-  const ruleColor = (rulePassed) => {
-    return rulePassed ? "green" : "red";
-  };
-return(
-<div>
-<div>
-
-
-    <h2>Register </h2>
-
-    <p>Create your account</p>
-    </div>
-
-
-
-
-    <div>
-        <form onSubmit={handleSubmit }>
-
-
-<div>
-
-    <label htmlFor="name">name</label>
-    <input  id="name"  
-    name="name" value={FormData.name}
-     onChange={handleChange} 
-      placeholder="Enter your name"
-       type="text"
-      required 
-       />
-
-</div>
-
-<div>
-    <label htmlFor="email">email</label>
-    <input id="email" 
-     name="email" 
-     value={FormData.email} 
-     onChange={handleChange}
-       placeholder="Enter your name"
-         type="email"
-         required />
-</div>
-
-<div>
-    <label htmlFor="password">password</label>
-    <input id="password"  name="password" value={FormData.password} onChange={handleChange}  placeholder="Enter your name"  type="password" autoComplete="new-password"
-            minLength={8}
-            required />
-            <div>
-
-                <p style={{color:ruleColor(passwordRules.hasEightCharacters)}}>At least 8 characters</p>
-
-                <p style={{color:ruleColor(passwordRules.hasUppercase)}}>At least one uppercase letter</p>
-
-                <p style={{color:ruleColor(passwordRules.hasLowercase)}}>At least one lowercase letter</p>
-
-                <p style={{color:ruleColor(passwordRules.hasNumber)}}>At least one number</p>
-
-                <p   style={{
-                color: ruleColor(passwordRules.hasSpecialCharacter),
-              }}
-            >
-              At least one special character: ! @ # $ % ^ & *</p>
-            </div>
-
-</div>
-
-    <button type="submit" disabled={loading}>{loading ? "Creating account" :"create account"}</button>
-
-        </form>
-
-<p>Already have account? 
-        <Link to='/login' >Login</Link>
-    </p>
-    </div>
-</div>
-
-)
-
-
-
+return <AuthLayout title="Create account">
+  <form className="account-form" onSubmit={handleSubmit}>
+    <label htmlFor="name">Full name<input id="name" name="name" autoComplete="name" minLength={2} required value={FormData.name} onChange={handleChange} placeholder="Your name" /></label>
+    <label htmlFor="email">Email address<input id="email" name="email" type="email" autoComplete="email" required value={FormData.email} onChange={handleChange} placeholder="you@example.com" /></label>
+    <label htmlFor="password">Password<input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required value={FormData.password} onChange={handleChange} placeholder="Create a strong password" aria-describedby="password-rules" /></label>
+    <small id="password-rules">Use at least 8 characters with uppercase and lowercase letters, a number, and a special character (!@#$%^&amp;*).</small>
+    {error && <p className="account-error" role="alert">{error}</p>}
+    <button className="account-primary" type="submit" disabled={loading}>{loading ? 'Creating account…' : 'Create account'}</button>
+  </form><p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p>
+</AuthLayout>;
 }
-
 export default Register;
