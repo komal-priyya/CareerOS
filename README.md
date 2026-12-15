@@ -120,6 +120,3 @@ API route groups include `/api/auth`, `/api/tasks`, `/api/opportunities`, `/api/
 
 See the [frontend README](frontend/README.md) for screen routes, styling, and frontend development details.
 
-## Current scope
-
-Developer Growth is a placeholder screen. External job feeds and AI features depend on provider availability. For deployment, update frontend API URLs and backend CORS settings for your hosting environment and provide persistent storage for local uploads.
