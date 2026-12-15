@@ -66,6 +66,3 @@ The frontend uses React 19, React Router 7, Vite 8, Tailwind CSS 4, and page-spe
 
 Most requests currently target `http://localhost:5000` directly and include cookie credentials for authentication. The backend allows `http://localhost:5173` through CORS.
 
-The avatar component supports `VITE_API_URL` to resolve relative image paths. This variable does **not** change every API request. To host the app on a different origin, update the hardcoded request URLs and backend CORS settings together.
-
-The production build contains only the frontend. Run and configure the backend separately.
