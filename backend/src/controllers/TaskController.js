@@ -1,6 +1,9 @@
 
 const { default: mongoose } = require('mongoose');
 const Task = require('../models/TaskModel')
+const Goal = require('../models/Goal')
+const fs = require('fs/promises')
+const path = require('path')
 
 
 
@@ -12,8 +15,22 @@ const normalizeTask = (data) => ({
     priority: data.priority ?? "medium",
     dueDate: data.dueDate
         ? new Date(data.dueDate).getTime()
-        : null
+        : null,
+    goal: String(data.goal || ""),
+    resourceLinks: data.resourceLinks || "[]",
+    resourceFiles: (data.resourceFiles || []).map((file) => file.originalname)
 });
+const taskUploadedResources = (files = []) => files.map((file) => ({ type: "file", name: file.originalname, path: `/uploads/${file.filename}`, mimeType: file.mimetype, size: file.size }));
+const cleanupTaskUploads = async (files = []) => Promise.all(files.map((file) => fs.unlink(file.path).catch(() => {})));
+const parseTaskLinks = (raw) => {
+  let links;
+  try { links = raw ? JSON.parse(raw) : []; } catch { throw new Error("Resource links must be a list"); }
+  if (!Array.isArray(links)) throw new Error("Resource links must be a list");
+  return links.filter((url) => typeof url === "string" && url.trim()).map((url) => {
+    if (!isValidResourceUrl(url.trim())) throw new Error("Enter valid http or https resource links");
+    return { type: "link", url: url.trim(), name: url.trim() };
+  });
+};
 // create Task
 const createTask = async (req, res) => {
   console.log("CREATE TASK REQUEST RECEIVED");
@@ -21,7 +38,7 @@ const createTask = async (req, res) => {
     try {
 
       console.log("1. Controller reached");
-        const { title, description, status, priority, dueDate, reqId } = req.body;
+        const { title, description, status, priority, dueDate, reqId, goal, resourceLinks } = req.body;
 
         // rejects non-string titles and  rejects empty titles and titles containing only spaces
         if (typeof title !== "string" || !title.trim()) {
@@ -49,6 +66,22 @@ const createTask = async (req, res) => {
 
         }
 
+        if (goal && (!mongoose.isValidObjectId(goal) || !(await Goal.exists({ _id: goal, user: req.user._id })))) {
+            await cleanupTaskUploads(req.files);
+            return res.status(400).json({ success: false, message: "Select a valid goal" });
+        }
+        const { project } = req.body;
+        if (project && (!mongoose.isValidObjectId(project) || !(await require("../models/Project").exists({ _id: project, user: req.user._id })))) {
+            await cleanupTaskUploads(req.files);
+            return res.status(400).json({ success: false, message: "Select a valid project" });
+        }
+        let resources;
+        try { resources = parseTaskLinks(resourceLinks); } catch (error) {
+            await cleanupTaskUploads(req.files);
+            return res.status(400).json({ success: false, message: error.message });
+        }
+        resources.push(...taskUploadedResources(req.files));
+
 console.log("2. Before MongoDB save");
         const todo = await Task.create({
             title: title.trim(),
@@ -56,6 +89,9 @@ console.log("2. Before MongoDB save");
             status,
             priority,
             dueDate,
+            goal: goal || null,
+            project: project || null,
+            resources,
             reqId,
             user: req.user._id,
             userName: req.user.name
@@ -70,6 +106,7 @@ console.log("3. After MongoDB save");
     }
     catch (error) {
  console.error("CREATE TASK ERROR:", error);
+        await cleanupTaskUploads(req.files);
 
         // MongoDB uses error code 11000 when an 
         // insertion violates a unique index.
@@ -121,7 +158,7 @@ const getAllTasks = async (req, res) => {
             data: tasks
         })
 
-    } catch {
+    } catch (error) {
         console.error("Get tasks error:", error);
 
         return res.status(500).json({
@@ -153,6 +190,12 @@ try{
         message: "Task not found",
       });
     }
+
+    const filePaths = [
+      ...(deletedTask.resources || []).filter((resource) => resource.type === "file").map((resource) => resource.path),
+      deletedTask.resourceFile?.path,
+    ].filter(Boolean);
+    await Promise.all(filePaths.map((filePath) => fs.unlink(path.join(__dirname, "../../..", filePath.replace(/^\//, ""))).catch(() => {})));
 
     return res.status(200).json({
       success: true,
@@ -190,6 +233,11 @@ try{
       "description",
       "status",
       "priority"
+      ,"dueDate",
+      "goal",
+      "project",
+      "resourceLinks",
+      "removeResourceIds"
     ];
 
     const updates = {};
@@ -200,7 +248,7 @@ try{
       }
     }
 
-    if (Object.keys(updates).length === 0) {
+    if (Object.keys(updates).length === 0 && !req.files?.length) {
       return res.status(400).json({
         success: false,
         message: "No valid fields to update"
@@ -219,6 +267,42 @@ try{
 
     if (updates.title !== undefined) {
       updates.title = updates.title.trim();
+    }
+
+    if (updates.dueDate !== undefined) {
+      if (!updates.dueDate) updates.dueDate = null;
+      else if (Number.isNaN(new Date(updates.dueDate).getTime())) return res.status(400).json({ success: false, message: "Enter a valid due date" });
+    }
+
+    if (updates.goal !== undefined) {
+      if (updates.goal === "" || updates.goal === null) updates.goal = null;
+      else if (!mongoose.isValidObjectId(updates.goal) || !(await Goal.exists({ _id: updates.goal, user: req.user._id }))) {
+        await cleanupTaskUploads(req.files);
+        return res.status(400).json({ success: false, message: "Select a valid goal" });
+      }
+    }
+    if (updates.project !== undefined) {
+      if (updates.project === "" || updates.project === null) updates.project = null;
+      else if (!mongoose.isValidObjectId(updates.project) || !(await require("../models/Project").exists({ _id: updates.project, user: req.user._id }))) {
+        await cleanupTaskUploads(req.files);
+        return res.status(400).json({ success: false, message: "Select a valid project" });
+      }
+    }
+    const existingTask = await Task.findOne({ _id: id, user: req.user._id });
+    if (!existingTask) {
+      await cleanupTaskUploads(req.files);
+      return res.status(404).json({ success: false, message: "Task not found" });
+    }
+    let removedResourcePaths = [];
+    if (req.body.resourceLinks !== undefined || req.body.removeResourceIds !== undefined || req.files?.length) {
+      let links;
+      try { links = req.body.resourceLinks !== undefined ? parseTaskLinks(req.body.resourceLinks) : (existingTask.resources || []).filter((item) => item.type === "link"); }
+      catch (error) { await cleanupTaskUploads(req.files); return res.status(400).json({ success: false, message: error.message }); }
+      let removeIds = [];
+      try { removeIds = req.body.removeResourceIds ? JSON.parse(req.body.removeResourceIds) : []; } catch { removeIds = []; }
+      const files = (existingTask.resources || []).filter((item) => item.type === "file" && !removeIds.includes(String(item._id)));
+      removedResourcePaths = (existingTask.resources || []).filter((item) => item.type === "file" && removeIds.includes(String(item._id))).map((item) => item.path);
+      updates.resources = [...links, ...files, ...taskUploadedResources(req.files)];
     }
 
     const updatedTask = await Task.findOneAndUpdate(
@@ -240,6 +324,8 @@ try{
       });
     }
 
+    await Promise.all(removedResourcePaths.map((filePath) => fs.unlink(path.join(__dirname, "../../..", filePath.replace(/^\//, ""))).catch(() => {})));
+
     return res.status(200).json({
       success: true,
       message: "Task updated successfully",
@@ -247,6 +333,7 @@ try{
     });
 
   } catch (error) {
+    await cleanupTaskUploads(req.files);
     if (error.name === "ValidationError" ||
         error.name === "CastError") {
       return res.status(400).json({
@@ -263,5 +350,13 @@ try{
     });
   }
 }; 
+
+function isValidResourceUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch { return false; }
+}
+
 module.exports = { createTask, getAllTasks , deleteTask,updateTask}
 

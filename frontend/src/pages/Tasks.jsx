@@ -1,6 +1,7 @@
 
 import React from "react";
 import { useEffect, useState, useRef } from "react";
+import './Tasks.css';
 
 const defaultForm = {
   title: "",
@@ -8,7 +9,18 @@ const defaultForm = {
   status: "pending",
   priority: "medium",
   dueDate: "",
+  goal: "",
+  project: "",
+  resourceLinks: [""],
+  resourceFiles: [],
+  removeResourceIds: [],
 };
+
+const taskResources = (task) => task.resources?.length ? task.resources : [
+  ...(task.resourceUrl ? [{ type: "link", url: task.resourceUrl, name: task.resourceUrl }] : []),
+  ...(task.resourceFile?.path ? [{ type: "file", ...task.resourceFile }] : []),
+];
+const taskResourceLinks = (task) => taskResources(task).filter((item) => item.type === "link").map((item) => item.url);
 
 const Tasks = () => {
   const [loading, setLoading] = useState(false);
@@ -36,6 +48,8 @@ const Tasks = () => {
 
   // TASK LIST STATES
   const [tasks, setTasks] = useState([]);
+  const [goals, setGoals] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [tasksLoading, setTasksLoading] = useState(false);
   const [tasksError, setTasksError] = useState("");
   // FILTER STATE
@@ -57,6 +71,11 @@ const [activeFilter, setActiveFilter] = useState("all");
       status: saved.status ?? "pending",
       priority: saved.priority ?? "medium",
       dueDate: saved.dueDate ?? "",
+      goal: saved.goal ?? "",
+      project: saved.project ?? "",
+      resourceLinks: saved.resourceLinks ?? [""],
+      resourceFiles: [],
+      removeResourceIds: [],
     };
   });
 
@@ -82,7 +101,8 @@ const [activeFilter, setActiveFilter] = useState("all");
 
   // SAVE FORM DRAFT
   useEffect(() => {
-    localStorage.setItem("taskDraft", JSON.stringify(FormData));
+    const { resourceFiles, ...draft } = FormData;
+    localStorage.setItem("taskDraft", JSON.stringify({ ...draft, resourceFiles: [] }));
   }, [FormData]);
 
   // CREATE FORM CHANGE
@@ -127,22 +147,25 @@ const [activeFilter, setActiveFilter] = useState("all");
       requestIdRef.current = crypto.randomUUID();
     }
 
-    const payload = {
-      ...FormData,
-      title: FormData.title.trim(),
-      reqId: requestIdRef.current,
-    };
+    const payload = new globalThis.FormData();
+    payload.append("title", FormData.title.trim());
+    payload.append("description", FormData.description || "");
+    payload.append("status", FormData.status);
+    payload.append("priority", FormData.priority);
+    payload.append("dueDate", FormData.dueDate || "");
+    payload.append("goal", FormData.goal || "");
+    payload.append("project", FormData.project || "");
+    payload.append("resourceLinks", JSON.stringify(FormData.resourceLinks.filter((url) => url.trim())));
+    payload.append("reqId", requestIdRef.current);
+    FormData.resourceFiles.forEach((file) => payload.append("resourceFiles", file));
 
     try {
       const response = await fetch(
         "http://localhost:5000/api/tasks/create",
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
           credentials: "include",
-          body: JSON.stringify(payload),
+          body: payload,
         }
       );
 
@@ -224,6 +247,15 @@ const [activeFilter, setActiveFilter] = useState("all");
     };
 
     fetchTasks();
+
+    fetch("http://localhost:5000/api/goals", { credentials: "include" })
+      .then((response) => response.json())
+      .then((data) => { if (Array.isArray(data.data)) setGoals(data.data); })
+      .catch((goalError) => console.error("Fetch goals error:", goalError));
+    fetch("http://localhost:5000/api/projects", { credentials: "include" })
+      .then((response) => response.json())
+      .then((data) => { if (Array.isArray(data.data)) setProjects(data.data.filter((project) => project.canEdit)); })
+      .catch((projectError) => console.error("Fetch projects error:", projectError));
   }, []);
   
 
@@ -239,6 +271,12 @@ const [activeFilter, setActiveFilter] = useState("all");
       dueDate: task.dueDate
         ? task.dueDate.slice(0, 10)
         : "",
+      goal: task.goal?._id ?? task.goal ?? "",
+      project: task.project?._id ?? task.project ?? "",
+      resourceLinks: taskResourceLinks(task).length ? taskResourceLinks(task) : [""],
+      resourceFiles: [],
+      existingResources: taskResources(task).filter((item) => item.type === "file"),
+      removeResourceIds: [],
 
     });
 
@@ -284,14 +322,18 @@ const [activeFilter, setActiveFilter] = useState("all");
         `http://localhost:5000/api/tasks/${taskId}`,
         {
           method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
           credentials: "include",
-          body: JSON.stringify({
-            ...editForm,
-            title: editForm.title.trim(),
-          }),
+          body: (() => {
+            const payload = new globalThis.FormData();
+            Object.entries(editForm).forEach(([key, value]) => {
+              if (["resourceFiles", "existingResources", "removeResourceIds", "resourceLinks"].includes(key)) return;
+              payload.append(key, key === "title" ? value.trim() : value ?? "");
+            });
+            payload.append("resourceLinks", JSON.stringify(editForm.resourceLinks.filter((url) => url.trim())));
+            payload.append("removeResourceIds", JSON.stringify(editForm.removeResourceIds));
+            editForm.resourceFiles.forEach((file) => payload.append("resourceFiles", file));
+            return payload;
+          })(),
         }
       );
 
@@ -428,7 +470,7 @@ const filteredTasks =
   overdue: tasks.filter(isOverdue).length,
 };
   return (
-    <div className="p-5">
+    <div className="tasks-page">
    
 
 
@@ -529,6 +571,22 @@ const filteredTasks =
               </select>
             </div>
 
+            {goals.length > 0 && <div className="mt-3">
+              <label htmlFor="task-goal">Goal</label>
+              <select id="task-goal" name="goal" value={FormData.goal ?? ""} onChange={handleChange} className="ml-2 rounded border p-2">
+                <option value="">No goal</option>
+                {goals.map((goal) => <option key={goal._id} value={goal._id}>{goal.title}</option>)}
+              </select>
+            </div>}
+
+            {projects.length > 0 && <div className="mt-3">
+              <label htmlFor="task-project">Project</label>
+              <select id="task-project" name="project" value={FormData.project ?? ""} onChange={handleChange} className="ml-2 rounded border p-2">
+                <option value="">No project</option>
+                {projects.map((project) => <option key={project._id} value={project._id}>{project.title}</option>)}
+              </select>
+            </div>}
+
             <div className="mt-3">
               <label htmlFor="priority">Priority</label>
 
@@ -559,6 +617,16 @@ const filteredTasks =
                 className="w-full max-w-md rounded-lg border border-gray-300 px-3 py-2"
               />
             </div>
+
+              <fieldset className="task-resource-fields mt-4 rounded-lg border border-gray-200 p-4">
+              <legend className="px-1 font-medium">Resources <span className="text-sm font-normal text-gray-500">(optional)</span></legend>
+              <div className="task-resource-list">{FormData.resourceLinks.map((url, index) => <div className="task-resource-row" key={`new-link-${index}`}><input aria-label={`Resource link ${index + 1}`} type="url" placeholder="https://example.com" value={url} onChange={(event) => setFormData((prev) => ({ ...prev, resourceLinks: prev.resourceLinks.map((item, itemIndex) => itemIndex === index ? event.target.value : item) }))} className="w-full max-w-md rounded-lg border border-gray-300 px-3 py-2" />{FormData.resourceLinks.length > 1 && <button type="button" onClick={() => setFormData((prev) => ({ ...prev, resourceLinks: prev.resourceLinks.filter((_, itemIndex) => itemIndex !== index) }))}>Remove</button>}</div>)}</div>
+              <button type="button" className="task-add-resource" onClick={() => setFormData((prev) => ({ ...prev, resourceLinks: [...prev.resourceLinks, ""] }))}>+ Add another link</button>
+              <label htmlFor="resourceFiles" className="mb-1 mt-3 block text-sm">Documents</label>
+              <input id="resourceFiles" type="file" multiple accept=".pdf,.txt,.md,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif" onChange={(event) => setFormData((prev) => ({ ...prev, resourceFiles: [...prev.resourceFiles, ...Array.from(event.target.files || [])] }))} className="block w-full max-w-md text-sm" />
+              {FormData.resourceFiles.map((file, index) => <div className="task-resource-row" key={`${file.name}-${index}`}><span>{file.name}</span><button type="button" onClick={() => setFormData((prev) => ({ ...prev, resourceFiles: prev.resourceFiles.filter((_, fileIndex) => fileIndex !== index) }))}>Remove</button></div>)}
+              <p className="mt-1 text-xs text-gray-500">PDF, Word, Excel, PowerPoint, text, or image · up to 10 MB each</p>
+            </fieldset>
 
             {error && (
               <p role="alert" className="mt-2 text-red-500">
@@ -679,17 +747,6 @@ Pending ({taskCounts.pending})
 
 </div>
 
-        {/* TABLE HEADINGS */}
-        <div className="grid grid-cols-[3fr_1fr_1fr_1fr_70px] gap-4 border-b bg-gray-100 px-4 py-3 font-semibold">
-
-
-          <span>Task</span>
-          <span>Priority</span>
-          <span>Status</span>
-          <span>Due Date</span>
-          <span>Actions</span>
-        </div>
-
 {!tasksLoading &&
   tasks.length > 0 &&
   filteredTasks.length === 0 && (
@@ -699,135 +756,42 @@ Pending ({taskCounts.pending})
   )}
 
 
-{!tasksLoading &&
-   filteredTasks.map((task) => (
-    <div
-      key={task._id}
-      className="grid grid-cols-[3fr_1fr_1fr_1fr_70px] items-center gap-4 border-b border-gray-700 px-4 py-4"
-    >
-
-      {/* COLUMN 1: TASK */}
-      <div className="flex min-w-0 items-center gap-3">
-
-        <input
-          type="checkbox"
-          checked={task.status === "completed"}
-          onChange={() => handleToggleComplete(task)}
-          className="h-4 w-4 shrink-0 cursor-pointer"
-        />
-
-        <div className="min-w-0">
-
-          <h3
-            className={`break-words font-medium ${
-              task.status === "completed"
-                ? "line-through text-gray-400"
-                : "text-gray-700"
-            }`}
-          >
-            {task.title}
-          </h3>
-
-          {task.description && (
-            <p 
-            
-             className={`break-words font-medium ${
-              task.status === "completed"
-                ? "line-through text-gray-400"
-                : "text-gray-700"
-            }`}
-          >
-              {task.description}
-            </p>
-          )}
-
+<div className="task-columns-header" aria-hidden="true"><span>Task</span><span>Priority</span><span>Status</span><span>Goal</span><span>Project</span><span>Due Date</span><span>Actions</span></div>
+{!tasksLoading && <div className="task-card-list">
+  {filteredTasks.map((task) => {
+    const linkedGoalId = typeof task.goal === "object" ? task.goal?._id : task.goal;
+    const linkedGoal = goals.find((goal) => goal._id === linkedGoalId);
+    const linkedProjectId = typeof task.project === "object" ? task.project?._id : task.project;
+    const linkedProject = projects.find((project) => project._id === linkedProjectId);
+    const resources = taskResources(task);
+    return <article className={`task-card ${task.status === "completed" ? "is-complete" : ""}`} key={task._id}>
+      <div className="task-card-columns">
+      <div className="task-card-main">
+        <input type="checkbox" aria-label={`Mark ${task.title} ${task.status === "completed" ? "incomplete" : "complete"}`} checked={task.status === "completed"} onChange={() => handleToggleComplete(task)} />
+        <div className="task-card-copy">
+          <h3>{task.title}</h3>
+          {task.description && <p>{task.description}</p>}
         </div>
       </div>
-
-      {/* COLUMN 2: PRIORITY */}
-      <div>
-        <span
-          className={`rounded-full px-3 py-1 text-sm capitalize ${
-            task.priority === "high"
-              ? "bg-red-700/40 text-red-700"
-              : task.priority === "medium"
-              ? "bg-yellow-700/40 text-yellow-700"
-              : "bg-green-700/40 text-green-700"
-          }`}
-        >
-          {task.priority}
-        </span>
+      <div className="task-card-meta">
+        <div><span className="task-meta-label">Priority</span><span className={`task-badge priority-${task.priority}`}>{task.priority}</span></div>
+        <div><span className="task-meta-label">Status</span><span className={`task-badge status-${task.status}`}>{task.status === "in-progress" ? "In progress" : task.status}</span></div>
+        <div><span className="task-meta-label">Goal</span><span className={`task-linked-pill task-linked-goal${linkedGoal ? '' : ' is-unlinked'}`} title={linkedGoal?.title || 'No goal linked'}>{linkedGoal ? `◎ ${linkedGoal.title}` : "Not linked"}</span></div>
+        <div><span className="task-meta-label">Project</span><span className={`task-linked-pill task-linked-project${linkedProject ? '' : ' is-unlinked'}`} title={linkedProject?.title || 'No project linked'}>{linkedProject?.title || "Not linked"}</span></div>
+        <div><span className="task-meta-label">Due date</span><span className="task-meta-value">{task.dueDate ? new Date(task.dueDate).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Not set"}</span></div>
       </div>
-
-      {/* COLUMN 3: STATUS */}
-      <div>
-        <span   className={`rounded-full px-3 py-1 text-sm capitalize ${
-            task.status === "in-progress"
-              ? "bg-blue-600/40 text-blue-700"
-              : task.status === "pending"
-              ? "bg-yellow-700/40 text-yellow-700"
-             : task.status === "completed"
-              ? "bg-green-700/40 text-green-700"
-              :"bg-gray-700/40   text-gray-700" 
-
-          }`}
-        >{task.status}
-        </span>
       </div>
-
-      {/* COLUMN 4: DUE DATE */}
-      <div className="text-sm text-gray-800">
-        {task.dueDate
-          ? new Date(task.dueDate).toLocaleDateString()
-          : "Not set"}
-      </div>
-
-      {/* COLUMN 5: ACTIONS */}
-      <div className="relative">
-
-        <button
-          type="button"
-          aria-label={`Options for ${task.title}`}
-          aria-expanded={openMenuId === task._id}
-          onClick={() =>
-            setOpenMenuId((prev) =>
-              prev === task._id ? null : task._id
-            )
-          }
-          className="rounded px-3 py-1 text-2xl hover:bg-gray-700"
-        >
-          ⋮
-        </button>
-
-        {openMenuId === task._id && (
-          <div className="absolute right-0 top-full z-20 mt-1 w-32 rounded-lg border border-gray-900 bg-gray-800 p-1 shadow-lg">
-
-            <button
-              type="button"
-              onClick={() => handleEditClick(task)}
-              className="block w-full rounded px-3 py-2 text-left text-sm text-white hover:bg-gray-700"
-            >
-              Edit
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setDeleteTaskId(task._id);
-                setOpenMenuId(null);
-              }}
-              className="block w-full rounded px-3 py-2 text-left text-sm text-red-400 hover:bg-gray-700"
-            >
-              Delete
-            </button>
-
-          </div>
-        )}
-
-      </div>
-
-    </div>
-  ))}
+      {resources.length > 0 && <div className="task-card-attachments"><span className="task-attachments-label">Attachments</span><div className="task-attachment-list">{resources.map((resource) => {
+        const isLink = resource.type === "link";
+        const href = isLink ? resource.url : `http://localhost:5000${resource.path}`;
+        return <a className="task-attachment" key={resource._id || resource.url || resource.path} href={href} target="_blank" rel="noreferrer" title={resource.name || resource.url}>
+          <span className={`task-attachment-icon ${isLink ? "is-link" : ""}`} aria-hidden="true">{isLink ? "↗" : "▤"}</span><span className="task-attachment-name">{resource.name || resource.url || "Open document"}</span><span className="task-attachment-open" aria-hidden="true">↗</span>
+        </a>;
+      })}</div></div>}
+      <div className="task-card-actions"><div className="relative"><button type="button" aria-label={`Options for ${task.title}`} aria-expanded={openMenuId === task._id} onClick={() => setOpenMenuId((prev) => prev === task._id ? null : task._id)} className="task-menu-trigger">⋮</button>{openMenuId === task._id && <div className="absolute right-0 top-full z-20 mt-1 w-32 rounded-lg border border-gray-200 bg-white p-1 shadow-lg"><button type="button" onClick={() => handleEditClick(task)} className="block w-full rounded px-3 py-2 text-left text-sm text-gray-800 hover:bg-gray-100">Edit</button><button type="button" onClick={() => { setDeleteTaskId(task._id); setOpenMenuId(null); }} className="block w-full rounded px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">Delete</button></div>}</div></div>
+    </article>;
+  })}
+</div>}
       </section>
 
       {/* EDIT TASK MODAL */}
@@ -925,6 +889,22 @@ Pending ({taskCounts.pending})
                 </select>
               </div>
 
+              {goals.length > 0 && <div>
+                <label htmlFor="edit-task-goal" className="block text-gray-800">Goal</label>
+                <select id="edit-task-goal" name="goal" value={editForm.goal ?? ""} onChange={handleEditChange} className="w-full rounded border p-2 text-gray-900">
+                  <option value="">No goal</option>
+                  {goals.map((goal) => <option key={goal._id} value={goal._id}>{goal.title}</option>)}
+                </select>
+              </div>}
+
+              {projects.length > 0 && <div>
+                <label htmlFor="edit-task-project" className="block text-gray-800">Project</label>
+                <select id="edit-task-project" name="project" value={editForm.project ?? ""} onChange={handleEditChange} className="w-full rounded border p-2 text-gray-900">
+                  <option value="">No project</option>
+                  {projects.map((project) => <option key={project._id} value={project._id}>{project.title}</option>)}
+                </select>
+              </div>}
+
 
               <div>
                 <label
@@ -943,6 +923,17 @@ Pending ({taskCounts.pending})
                   className="w-full rounded border p-2 text-gray-900"
                 />
               </div>
+
+              <fieldset className="task-resource-fields rounded-lg border border-gray-200 p-4">
+                <legend className="px-1 font-medium text-gray-800">Resources <span className="text-sm font-normal text-gray-500">(optional)</span></legend>
+                <div className="task-resource-list">{editForm.resourceLinks.map((url, index) => <div className="task-resource-row" key={`edit-link-${index}`}><input aria-label={`Resource link ${index + 1}`} type="url" placeholder="https://example.com" value={url} onChange={(event) => setEditForm((prev) => ({ ...prev, resourceLinks: prev.resourceLinks.map((item, itemIndex) => itemIndex === index ? event.target.value : item) }))} className="w-full rounded border p-2 text-gray-900" />{editForm.resourceLinks.length > 1 && <button type="button" onClick={() => setEditForm((prev) => ({ ...prev, resourceLinks: prev.resourceLinks.filter((_, itemIndex) => itemIndex !== index) }))}>Remove</button>}</div>)}</div>
+                <button type="button" className="task-add-resource" onClick={() => setEditForm((prev) => ({ ...prev, resourceLinks: [...prev.resourceLinks, ""] }))}>+ Add another link</button>
+                {editForm.existingResources.map((resource) => <div className="task-resource-row" key={resource._id}><a href={`http://localhost:5000${resource.path}`} target="_blank" rel="noreferrer" className="truncate text-blue-700">{resource.name}</a><button type="button" onClick={() => setEditForm((prev) => ({ ...prev, existingResources: prev.existingResources.filter((item) => item._id !== resource._id), removeResourceIds: [...prev.removeResourceIds, resource._id] }))}>Remove</button></div>)}
+                <label htmlFor="edit-resourceFiles" className="mb-1 mt-3 block text-sm text-gray-800">Add documents</label>
+                <input id="edit-resourceFiles" type="file" multiple accept=".pdf,.txt,.md,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif" onChange={(event) => setEditForm((prev) => ({ ...prev, resourceFiles: [...prev.resourceFiles, ...Array.from(event.target.files || [])] }))} className="block w-full text-sm text-gray-800" />
+                {editForm.resourceFiles.map((file, index) => <div className="task-resource-row" key={`${file.name}-${index}`}><span>{file.name}</span><button type="button" onClick={() => setEditForm((prev) => ({ ...prev, resourceFiles: prev.resourceFiles.filter((_, fileIndex) => fileIndex !== index) }))}>Remove</button></div>)}
+                <p className="mt-1 text-xs text-gray-500">PDF, Word, Excel, PowerPoint, text, or image · up to 10 MB each</p>
+              </fieldset>
               {editError && (
                 <p role="alert" className="text-red-600">
                   {editError}

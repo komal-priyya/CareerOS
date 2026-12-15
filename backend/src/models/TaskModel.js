@@ -28,6 +28,23 @@ default:"medium"
          type: Date,
       default: null  
     },
+    goal: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Goal",
+        default: null
+    },
+    project: { type: mongoose.Schema.Types.ObjectId, ref: "Project", default: null },
+    resources: [{
+        type: { type: String, enum: ["link", "file"], required: true },
+        url: { type: String, trim: true, default: "" },
+        name: { type: String, trim: true, default: "" },
+        path: { type: String, trim: true, default: "" },
+        mimeType: { type: String, trim: true, default: "" },
+        size: { type: Number, default: 0 }
+    }],
+    // Legacy single-resource fields remain readable for existing tasks.
+    resourceUrl: { type: String, trim: true, default: "" },
+    resourceFile: { name: String, path: String, mimeType: String, size: Number },
 
     user:{
         type:mongoose.Schema.Types.ObjectId,
