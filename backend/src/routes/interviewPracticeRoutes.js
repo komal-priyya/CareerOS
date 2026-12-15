@@ -39,18 +39,18 @@ router.post('/sessions/start', async (req, res) => {
   const durationMinutes = Number(req.body.durationMinutes || 20);
   const count = Number(req.body.count || 5);
   const { resourceId } = req.body;
-  if (source === 'documents' && (typeof resourceId !== 'string' || !mongoose.isValidObjectId(resourceId) || interviewType !== 'technical')) {
+  if (['documents', 'gemini-documents'].includes(source) && (typeof resourceId !== 'string' || !mongoose.isValidObjectId(resourceId) || interviewType !== 'technical')) {
     return res.status(400).json({ message: 'Choose an uploaded document for technical practice' });
   }
-  if (topic.length < 2 || topic.length > 100 || !['bank', 'documents', 'knowledge', 'internet', 'both', 'general'].includes(source) || !['technical', 'behavioral'].includes(interviewType) || !['beginner', 'intermediate', 'advanced'].includes(difficulty) || (source === 'bank' && interviewType !== 'technical') || !Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 60 || !Number.isInteger(count) || count < 3 || count > 8) return res.status(400).json({ message: 'Check the session settings and try again' });
+  if (topic.length < 2 || topic.length > 100 || !['bank', 'documents', 'knowledge', 'internet', 'both', 'general', 'gemini-documents', 'gemini-general', 'gemini-internet', 'gemini-both'].includes(source) || !['technical', 'behavioral'].includes(interviewType) || !['beginner', 'intermediate', 'advanced'].includes(difficulty) || (['bank', 'gemini-general'].includes(source) && interviewType !== 'technical') || !Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 60 || !Number.isInteger(count) || count < 1 || count > 100) return res.status(400).json({ message: 'Choose between 1 and 100 questions per session' });
   try {
     const existing = await Session.findOne({ user: req.user._id, status: { $in: ['in_progress', 'paused'] } });
     if (existing) return res.status(409).json({ message: 'Finish or resume your current session first', session: existing });
     const { questions, internetUnavailable, fewerThanRequested } = await buildQuestions({ userId: req.user._id, topic, source, type: interviewType, difficulty, count, resourceId });
-    if (source === 'documents' && !questions.length) {
+    if (['documents', 'gemini-documents'].includes(source) && !questions.length) {
       return res.status(404).json({ message: 'No usable definitions found in that file. Choose an available document with clear definitions written as complete sentences.' });
     }
-    if (!questions.length) return res.status(404).json({ message: source === 'bank' ? 'No bank questions for this topic yet. Try React, JavaScript, or HTTP.' : internetUnavailable ? 'Internet search is unavailable. Add relevant Knowledge Hub material or choose General practice.' : 'No matching source passages found. Add relevant Knowledge Hub material, try another topic, or choose General practice.' });
+    if (!questions.length) return res.status(404).json({ message: source === 'gemini-general' ? 'No trusted reference material exists for that topic yet. Try React, JavaScript, or HTTP.' : source === 'bank' ? 'No bank questions for this topic yet. Try React, JavaScript, or HTTP.' : internetUnavailable ? 'Internet search is unavailable. Add relevant Knowledge Hub material or choose General practice.' : 'No matching source passages found. Add relevant Knowledge Hub material, try another topic, or choose General practice.' });
     const session = await Session.create({ user: req.user._id, topic, source, interviewType, difficulty, durationMinutes, status: 'in_progress', resumedAt: new Date(), currentIndex: 0, answers: questions });
     res.status(201).json({ session, internetUnavailable, fewerThanRequested });
   } catch { res.status(500).json({ message: 'Unable to start practice session' }); }

@@ -5,7 +5,7 @@ const answerSchema = new mongoose.Schema({
   questionId: { type: String, default: '' },
   answer: { type: String, default: '' },
   reviewPoints: { type: [String], default: [] },
-  sourceType: { type: String, enum: ['bank', 'knowledge', 'internet', 'general'], required: true },
+  sourceType: { type: String, enum: ['bank', 'knowledge', 'internet', 'general', 'gemini'], required: true },
   sourceTitle: { type: String, required: true },
   sourceUrl: { type: String, default: '' },
   excerpt: { type: String, default: '' },
@@ -15,7 +15,7 @@ const answerSchema = new mongoose.Schema({
 const schema = new mongoose.Schema({
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   topic: { type: String, required: true, trim: true, maxlength: 100 },
-  source: { type: String, enum: ['bank', 'documents', 'knowledge', 'internet', 'both', 'general'], required: true },
+  source: { type: String, enum: ['bank', 'documents', 'knowledge', 'internet', 'both', 'general', 'gemini-documents', 'gemini-general', 'gemini-internet', 'gemini-both'], required: true },
   interviewType: { type: String, enum: ['technical', 'behavioral'], default: 'technical' },
   difficulty: { type: String, enum: ['beginner', 'intermediate', 'advanced'], default: 'intermediate' },
   durationMinutes: { type: Number, min: 5, max: 60, default: 20 },
