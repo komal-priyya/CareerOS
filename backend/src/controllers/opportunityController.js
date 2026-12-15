@@ -1,5 +1,6 @@
 const  Opportunity= require ( "../models/Opportunity.js");
-const { fetchJobsForceJobs } = require("../services/jobsForceService");
+const { fetchAllJobsForceJobs } = require("../services/jobsForceService");
+const { fetchJobicyJobs } = require("../services/jobicyService");
 const getOpportunities = async (req, res) => {
   try {
     const opportunities = await Opportunity.find({
@@ -129,8 +130,30 @@ const getMyOpportunities = async (req, res) => {
 
 const discoverOpportunities = async (req, res) => {
   try {
-    const { q, city, job_type: jobType, page } = req.query;
-    const result = await fetchJobsForceJobs({ query: q, city, jobType, page });
+    const { q, city, job_type: jobType, page, source = "jobsforce" } = req.query;
+    if (source === "jobicy") {
+      const result = await fetchJobicyJobs({ query: q });
+      const opportunities = (result.jobs || []).map((job) => ({
+        externalId: String(job.id),
+        title: job.jobTitle,
+        organization: job.companyName,
+        description: job.jobExcerpt || job.jobDescription || "",
+        applicationUrl: job.url,
+        sourceUrl: job.url,
+        source: "Jobicy",
+        location: job.jobGeo || "Remote",
+        type: Array.isArray(job.jobType) ? job.jobType.join(", ") : job.jobType || "other",
+        workMode: "Remote",
+        salary: job.annualSalaryMin || job.annualSalaryMax ? `${job.salaryCurrency || ""} ${job.annualSalaryMin || ""}${job.annualSalaryMin && job.annualSalaryMax ? "–" : ""}${job.annualSalaryMax || ""} ${job.salaryPeriod || "annual"}`.trim() : null,
+        postedAt: job.pubDate || null,
+        deadline: null,
+        experience: job.jobLevel || null,
+        fresherFriendly: ["entry-level", "junior"].includes(String(job.jobLevel || "").toLowerCase()),
+      }));
+      return res.status(200).json({ success: true, source: "Jobicy", opportunities, total: result.jobCount || opportunities.length, nextCursor: result.nextCursor || null });
+    }
+
+    const result = await fetchAllJobsForceJobs({ query: q, city, jobType });
     const opportunities = result.results.map((job) => ({
       externalId: job.id,
       title: job.title,
