@@ -1,12 +1,11 @@
-import React from 'react'
+import Calendar from './pages/Calendar';
 import Applications from './pages/Applications'
 import Dashboard from './pages/Dashboard'
 import Opportunities from './pages/Opportunities'
+import CreateOpportunity from './pages/CreateOpportunity'
 // import AddTask from './pages/Task'
 import Today from './pages/Today'
-import Sidebar from './components/Sidebar'
-import {Routes,Route, useNavigate} from 'react-router-dom'
-import Navbar from './components/Navbar'
+import {Routes,Route} from 'react-router-dom'
 import Register from './pages/Register'
 import Login from './pages/Login'
 import GuestRoute from './components/GuestRoute'
@@ -15,6 +14,13 @@ import ProfileMenu from './pages/ProfileMenu'
 import EditProfile from './pages/EditProfile'
 import MainLayout from './layouts/Layout'
 import Tasks from './pages/Tasks'
+import Interviews from './pages/Interviews'
+import ReferenceEmptyPage from './pages/ReferenceEmptyPage'
+import KnowledgeHub from './pages/KnowledgeHub'
+import AiMentor from './pages/AiMentor'
+import Journal from './pages/Journal'
+import Goals from './pages/Goals'
+import Projects from './pages/Projects'
 
 const App = () => {
   return (
@@ -46,15 +52,17 @@ const App = () => {
      
       }/>
  
-    <Route path='/opportunities' element=
-    {
-     <ProtectedRoute>
-      < Opportunities/>
-     </ProtectedRoute>
-    }/> 
-
-    
-      <Route element={<MainLayout />}>
+      <Route element={<MainLayout />}><Route path='/calendar' element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
+      <Route path='/opportunities' element={<ProtectedRoute><Opportunities /></ProtectedRoute>} />
+      <Route path='/opportunities/create' element={<ProtectedRoute><CreateOpportunity /></ProtectedRoute>} />
+      <Route path='/applications' element={<ProtectedRoute><Applications /></ProtectedRoute>} />
+      <Route path='/journal' element={<ProtectedRoute><Journal /></ProtectedRoute>} />
+      <Route path='/goals' element={<ProtectedRoute><Goals /></ProtectedRoute>} />
+      <Route path='/projects' element={<ProtectedRoute><Projects /></ProtectedRoute>} />
+      <Route path='/developer-growth' element={<ProtectedRoute><ReferenceEmptyPage title="Developer Growth" /></ProtectedRoute>} />
+      <Route path='/knowledge_hub' element={<ProtectedRoute><KnowledgeHub /></ProtectedRoute>} />
+      <Route path='/Ai_Mentor' element={<ProtectedRoute><AiMentor /></ProtectedRoute>} />
+      <Route path='/interviews' element={<ProtectedRoute><Interviews /></ProtectedRoute>} />
 
       <Route path='/dashboard' element={
       

@@ -1,0 +1,70 @@
+.theme-toggle { padding: 8px 11px; border: 1px solid #dce5f2; border-radius: 9px; background: #f8faff; color: #3f567a; font-size: 12px; font-weight: 650; white-space: nowrap; transition: background .15s,border-color .15s; }
+.theme-toggle:hover { border-color: #b9cbed; background: #eff5ff; }
+.appearance-control { position: relative; }.appearance-menu { position: absolute; z-index: 40; top: calc(100% + 10px); right: 0; width: 245px; padding: 15px; border: 1px solid #dce5f2; border-radius: 13px; background: white; color: #203452; box-shadow: 0 14px 36px #15294a24; }.appearance-menu>strong { display: block; margin-bottom: 11px; font-size: 13px; }.appearance-modes { display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; }.appearance-modes button { padding: 8px 4px; border: 1px solid #e3e9f2; border-radius: 8px; background: #f8faff; color: #536681; font-size: 10px; }.appearance-modes button.selected { border-color: #a9c0ed; background: #edf3ff; color: #2e5fbd; font-weight: 700; }.appearance-label { display: block; margin: 15px 0 9px; color: #71819a; font-size: 10px; font-weight: 650; }.appearance-colors { display: flex; align-items: center; gap: 11px; }.appearance-colors button { width: 25px; height: 25px; padding: 0; border: 2px solid white; border-radius: 50%; background: var(--swatch); box-shadow: 0 0 0 1px #d7deea; cursor: pointer; }.appearance-colors button.selected { box-shadow: 0 0 0 2px var(--swatch); }
+body { min-height: 100vh; background: #f6f9fe; filter: brightness(var(--app-brightness, 100%)); transition: filter 120ms ease; }
+.brightness-control-wrap { position: relative; }.brightness-button { min-width: 104px; }
+.brightness-popover { position: absolute; z-index: 40; top: calc(100% + 10px); right: 0; width: 230px; padding: 7px 14px 10px; border: 1px solid #dce5f2; border-radius: 12px; background: #fff; color: #536681; box-shadow: 0 14px 36px #15294a24; }
+.brightness-control { display: block; color: #536681; font-size: 11px; }.brightness-control>span,.brightness-control small { display: flex; justify-content: space-between; align-items: center; gap: 8px; }.brightness-control>span { font-weight: 650; }.brightness-control b { color: #2e5fbd; font-variant-numeric: tabular-nums; }.brightness-control input { display: block; width: 100%; height: 5px; margin: 12px 0 7px; accent-color: #4b72e8; cursor: pointer; }.brightness-control small { color: #8c9bb1; font-size: 9px; }
+
+html[data-theme="dark"] { color-scheme: dark; --theme-bg: #111827; --theme-surface: #1b2535; --theme-surface-alt: #222e40; --theme-text: #e6edf8; --theme-muted: #a5b3c8; --theme-border: #344256; --theme-accent: #82aaff; }
+html[data-theme="dark"] body { background: var(--theme-bg); color: var(--theme-text); }
+html[data-theme="dark"] .career-main,html[data-theme="dark"] .career-content { background: var(--theme-bg); color: var(--theme-text); }
+html[data-theme="dark"] .career-sidebar { background: linear-gradient(160deg,#101827,#0b1220); }
+html[data-theme="dark"] .career-topbar,html[data-theme="dark"] .career-profile-menu,html[data-theme="dark"] .career-content article,html[data-theme="dark"] .career-content section,html[data-theme="dark"] .career-content form,html[data-theme="dark"] .dashboard-metric,html[data-theme="dark"] .dashboard-panel,html[data-theme="dark"] .opportunity-card,html[data-theme="dark"] .application-card,html[data-theme="dark"] .application-form,html[data-theme="dark"] .application-board,html[data-theme="dark"] .practice-card,html[data-theme="dark"] .practice-session,html[data-theme="dark"] .knowledge-preview,html[data-theme="dark"] .mentor-chat,html[data-theme="dark"] .mentor-library,html[data-theme="dark"] .journal-editor,html[data-theme="dark"] .journal-collection,html[data-theme="dark"] .journal-entry-card,html[data-theme="dark"] .career-empty-card { border-color: var(--theme-border) !important; background: var(--theme-surface); color: var(--theme-text); }
+html[data-theme="dark"] .career-topbar { border-bottom-color: var(--theme-border); }
+html[data-theme="dark"] .career-profile-button,html[data-theme="dark"] .career-profile-menu a,html[data-theme="dark"] .career-profile-menu button,html[data-theme="dark"] .career-content h1,html[data-theme="dark"] .career-content h2,html[data-theme="dark"] .application-card-title h3,html[data-theme="dark"] .application-card-meta strong,html[data-theme="dark"] .dashboard-metric strong,html[data-theme="dark"] .dashboard-panel h2,html[data-theme="dark"] .job-card__title,html[data-theme="dark"] .journal-editor-heading h2,html[data-theme="dark"] .journal-collection-head h2,html[data-theme="dark"] .journal-entry-card h3 { color: var(--theme-text); }
+html[data-theme="dark"] .career-page-heading p,html[data-theme="dark"] .career-motto,html[data-theme="dark"] .application-card-title p,html[data-theme="dark"] .application-card-meta small,html[data-theme="dark"] .application-next-action p,html[data-theme="dark"] .dashboard-metric small,html[data-theme="dark"] .dashboard-panel p,html[data-theme="dark"] .dashboard-task-list,html[data-theme="dark"] .dashboard-deadlines,html[data-theme="dark"] .job-card__company,html[data-theme="dark"] .job-card__desc,html[data-theme="dark"] .journal-entry-card>p,html[data-theme="dark"] .journal-hero p { color: var(--theme-muted); }
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea,html[data-theme="dark"] .career-top-search,html[data-theme="dark"] .discover-filters input,html[data-theme="dark"] .discover-filters select,html[data-theme="dark"] .application-next-action,html[data-theme="dark"] .application-form-grid input,html[data-theme="dark"] .application-form-grid select,html[data-theme="dark"] .application-form-grid textarea,html[data-theme="dark"] .application-filters input,html[data-theme="dark"] .application-filters select,html[data-theme="dark"] .journal-field input,html[data-theme="dark"] .journal-field textarea,html[data-theme="dark"] .journal-collection-head input,html[data-theme="dark"] .practice-card input,html[data-theme="dark"] .practice-card textarea,html[data-theme="dark"] .practice-card select { border-color: var(--theme-border); background: var(--theme-surface-alt); color: var(--theme-text); }
+html[data-theme="dark"] .application-card-meta>span,html[data-theme="dark"] .application-card-meta { border-color: var(--theme-border); }
+html[data-theme="dark"] .application-card-meta { background: var(--theme-border); }
+html[data-theme="dark"] .application-card-meta>span { background: var(--theme-surface-alt); }
+html[data-theme="dark"] .application-next-action,html[data-theme="dark"] .journal-tabs,html[data-theme="dark"] .journal-entry-card { background: var(--theme-surface-alt); }
+html[data-theme="dark"] .application-stage { border-color: #43516a; }
+html[data-theme="dark"] .journal-hero { border-color: #34445f; background: linear-gradient(115deg,#1a2b49,#1c2639 68%,#222d44); }
+html[data-theme="dark"] .journal-hero h1,html[data-theme="dark"] .journal-entry-date { color: var(--theme-text); }
+html[data-theme="dark"] .journal-hero-art,html[data-theme="dark"] .journal-editor-heading>span { border-color: #3b4a66; background: #263751; }
+html[data-theme="dark"] .mentor-message-body>p,html[data-theme="dark"] .mentor-message-body>strong,html[data-theme="dark"] .practice-form label,html[data-theme="dark"] .practice-section-head h2 { color: var(--theme-text); }
+html[data-theme="dark"] .mentor-source,html[data-theme="dark"] .session-answer,html[data-theme="dark"] .practice-source,html[data-theme="dark"] .knowledge-preview-content { border-color: var(--theme-border); background: var(--theme-surface-alt); color: var(--theme-muted); }
+html[data-theme="dark"] .application-secondary,html[data-theme="dark"] .journal-cancel,html[data-theme="dark"] .knowledge-preview-actions button,html[data-theme="dark"] .application-row-actions button { border-color: var(--theme-border); background: var(--theme-surface-alt); color: var(--theme-text); }
+html[data-theme="dark"] .job-card { --ink: #e6edf8; --muted: #a5b3c8; --line: #344256; --brand-bg: #382c25; border-color: var(--theme-border); background: var(--theme-surface); }
+html[data-theme="dark"] .job-card__tags li,html[data-theme="dark"] .job-card__details { background: var(--theme-surface-alt); color: var(--theme-muted); }
+html[data-theme="dark"] .job-card__details { background: transparent; }
+html[data-theme="dark"] .dashboard-shortcuts a,html[data-theme="dark"] .snapshot-row { border-color: var(--theme-border); background: var(--theme-surface); color: var(--theme-text); }
+html[data-theme="dark"] .journal-sticky-note { color: #26354d; }
+html[data-theme="dark"] .theme-toggle { border-color: var(--theme-border); background: var(--theme-surface-alt); color: var(--theme-text); }
+
+html[data-theme="colorful"] { --theme-accent: #6c4de6; }
+html[data-theme="colorful"] body { background: linear-gradient(135deg,#f5f3ff 0%,#f2f8ff 50%,#fff5f8 100%); }
+html[data-theme="colorful"] .career-sidebar { background: linear-gradient(160deg,#38266d,#213e77 58%,#245982); }
+html[data-theme="colorful"] .career-nav-link:hover,html[data-theme="colorful"] .career-nav-link.active { background: #674dd0; }
+html[data-theme="colorful"] .career-topbar { border-bottom-color: #e5def8; background: #fffaff; }
+html[data-theme="colorful"] .career-content { background: transparent; }
+html[data-theme="colorful"] .career-content article,html[data-theme="colorful"] .career-content section,html[data-theme="colorful"] .career-content form,html[data-theme="colorful"] .dashboard-metric,html[data-theme="colorful"] .dashboard-panel,html[data-theme="colorful"] .application-card,html[data-theme="colorful"] .application-form,html[data-theme="colorful"] .application-board,html[data-theme="colorful"] .journal-editor,html[data-theme="colorful"] .journal-collection { border-color: #e4ddf7; box-shadow: 0 5px 20px #7556c715; }
+html[data-theme="colorful"] .career-nav-link.active { box-shadow: inset 3px 0 #ffca82; }
+html[data-theme="colorful"] .journal-hero { border-color: #e1d9fa; background: linear-gradient(115deg,#efe9ff,#f7f7ff 55%,#e8f4ff); }
+html[data-theme="colorful"] .journal-save,html[data-theme="colorful"] .application-primary { border-color: #694de0; background: #694de0; }
+html[data-theme="colorful"] .journal-save:hover,html[data-theme="colorful"] .application-primary:hover { background: #5438c5; }
+html[data-theme="colorful"] .theme-toggle { border-color: #dfd6f6; background: #f4efff; color: #5e48b0; }
+html[data-accent="blue"] { --custom-accent: #4b72e8; --custom-accent-dark: #3559c8; --custom-soft: #e8efff; --custom-edge: #d9e4ff; }
+html[data-accent="purple"] { --custom-accent: #8655d8; --custom-accent-dark: #6b3fbd; --custom-soft: #f0e9ff; --custom-edge: #e6dafa; }
+html[data-accent="teal"] { --custom-accent: #159a91; --custom-accent-dark: #087e77; --custom-soft: #e2f7f5; --custom-edge: #ccece8; }
+html[data-accent="rose"] { --custom-accent: #dd567d; --custom-accent-dark: #c43d65; --custom-soft: #fff0f4; --custom-edge: #f9d8e2; }
+html[data-accent="amber"] { --custom-accent: #df8b25; --custom-accent-dark: #c57412; --custom-soft: #fff4e3; --custom-edge: #f3e0c1; }
+html[data-theme="colorful"] .career-sidebar { background: linear-gradient(160deg,var(--custom-accent-dark),color-mix(in srgb,var(--custom-accent) 70%,#21466f)); }
+html[data-theme="colorful"] .career-nav-link:hover,html[data-theme="colorful"] .career-nav-link.active { background: var(--custom-accent); }
+html[data-theme="colorful"] .career-brand .career-mark,html[data-theme="colorful"] .journal-kicker,html[data-theme="colorful"] .journal-empty>span { color: var(--custom-accent); }
+html[data-theme="colorful"] .journal-hero { border-color: var(--custom-edge); background: linear-gradient(115deg,var(--custom-soft),#fff 60%,color-mix(in srgb,var(--custom-soft) 75%,#edf4ff)); }
+html[data-theme="colorful"] .journal-editor-heading>span,html[data-theme="colorful"] .journal-tabs button.active { background: var(--custom-soft); color: var(--custom-accent-dark); }
+html[data-theme="colorful"] .journal-save,html[data-theme="colorful"] .application-primary { border-color: var(--custom-accent); background: var(--custom-accent); }
+html[data-theme="colorful"] .journal-save:hover,html[data-theme="colorful"] .application-primary:hover { background: var(--custom-accent-dark); }
+html[data-theme="colorful"] .career-nav-link.active { box-shadow: inset 3px 0 #ffdf9b; }
+html[data-theme="colorful"] .career-nav-link.active>span { color: #fff; }
+html[data-theme="colorful"] .application-card-title h3,html[data-theme="colorful"] .journal-entry-date span { color: var(--custom-accent-dark); }
+html[data-theme="colorful"] .dashboard-page .dashboard-metric,html[data-theme="colorful"] .dashboard-page .dashboard-panel,html[data-theme="colorful"] .journal-editor,html[data-theme="colorful"] .journal-collection { border-color: var(--custom-edge); }
+html[data-theme="dark"] .appearance-menu { border-color: var(--theme-border); background: var(--theme-surface); color: var(--theme-text); }
+html[data-theme="dark"] .brightness-popover { border-color: var(--theme-border); background: var(--theme-surface); color: var(--theme-muted); }
+html[data-theme="dark"] .appearance-modes button { border-color: var(--theme-border); background: var(--theme-surface-alt); color: var(--theme-muted); }
+html[data-theme="dark"] .appearance-modes button.selected { color: var(--theme-text); }
+html[data-theme="dark"] .theme-toggle:hover { border-color: #61718a; background: #26344a; }
+html[data-theme="dark"] *,html[data-theme="colorful"] * { scrollbar-color: #60718c transparent; }
+@media (prefers-reduced-motion: reduce) { .theme-toggle,.journal-editor,.journal-collection { transition: none; } }

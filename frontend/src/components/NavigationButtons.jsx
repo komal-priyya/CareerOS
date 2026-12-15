@@ -4,12 +4,12 @@ const BackButton = () => {
   const navigate = useNavigate();
 
   return (
-    <div>
+    <div className="navigation-buttons" aria-label="Page navigation">
     <button type="button" onClick={() => navigate(-1)}>
-      ← 
+      ← <span>Back</span>
     </button>
     <button type="button" onClick={() => navigate(1)}>
-      → 
+      <span>Forward</span> →
     </button>
 </div>
 
