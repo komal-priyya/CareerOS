@@ -1,0 +1,26 @@
+[
+  {
+    "_id": "6ad6114ceaf4cdb42924a737",
+    "title": "system design",
+    "description": "daily watch 1 video of system design",
+    "status": "pending",
+    "priority": "medium",
+    "dueDate": "24-nov-2026",
+    "user": "6ad60c6dc96c6b684fa3d9da",
+    "createdAt": "2026-10-19T12:47:08.635Z",
+    "updatedAt": "2026-10-19T12:47:08.635Z",
+    "__v": 0
+  },
+  {
+    "_id": "6ad61170eaf4cdb42924a738",
+    "title": "aptitude",
+    "description": "daily spend1-2 hour practicing aptitude questions",
+    "status": "pending",
+    "priority": "medium",
+    "dueDate": "24-nov-2026",
+    "user": "6ad60c6dc96c6b684fa3d9da",
+    "createdAt": "2026-10-19T12:47:44.771Z",
+    "updatedAt": "2026-10-19T12:47:44.771Z",
+    "__v": 0
+  }
+]

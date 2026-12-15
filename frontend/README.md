@@ -1,16 +1,68 @@
-# React + Vite
+# CareerOS Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React application for CareerOS provides career planning, application tracking, interview preparation, and a personal learning workspace. See the [project README](../README.md) for backend setup and environment variables.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+From this directory:
 
-## React Compiler
+```sh
+npm ci
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Open `http://localhost:5173`. Start the backend at `http://localhost:5000` and connect it to MongoDB before using account or workspace features. Use a recent Node.js release compatible with Vite 8; Node.js 22.12+ is recommended.
 
-## Expanding the ESLint configuration
+## Scripts
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server with hot module replacement |
+| `npm run build` | Create a production build in `dist/` |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Check source code with ESLint |
+
+## Screens and routes
+
+| Route | Screen |
+| --- | --- |
+| `/`, `/login`, `/register` | Sign-in and registration |
+| `/dashboard` | Workspace overview |
+| `/today` | Daily planning and focus |
+| `/tasks` | Task management |
+| `/calendar` | Calendar planning |
+| `/opportunities` | Opportunity discovery and saved opportunities |
+| `/opportunities/create` | Create an opportunity |
+| `/applications` | Application tracking |
+| `/interviews` | Interview scheduling and practice |
+| `/knowledge_hub` | Notes, links, and uploaded learning resources |
+| `/Ai_Mentor` | Questions grounded in Knowledge Hub content |
+| `/journal` | Journal entries |
+| `/goals` | Goal tracking |
+| `/projects` | Project management |
+| `/profile`, `/profile/edit` | Profile viewing and editing |
+| `/developer-growth` | Placeholder for future developer growth tools |
+
+Workspace routes use `ProtectedRoute`; authentication pages use `GuestRoute`. `layouts/Layout.jsx` provides shared workspace navigation.
+
+## Source organization
+
+```text
+src/
+  App.jsx          Route definitions
+  main.jsx         React entry point and global style imports
+  components/      Navigation, forms, avatar, auth wrappers, focus timer
+  hooks/           Shared behavior such as logout
+  layouts/         Shared workspace layout
+  pages/           Feature screens and page styles
+  index.css        Global styles
+  responsive.css   Responsive layout rules
+  themes.css       Theme styles
+```
+
+The frontend uses React 19, React Router 7, Vite 8, Tailwind CSS 4, and page-specific CSS.
+
+## API connection
+
+Most requests currently target `http://localhost:5000` directly and include cookie credentials for authentication. The backend allows `http://localhost:5173` through CORS.
+

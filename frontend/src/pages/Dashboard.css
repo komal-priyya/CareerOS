@@ -1,0 +1,18 @@
+.dashboard-page .dashboard-metric,
+.dashboard-page .dashboard-panel {
+  border: 1px solid #dce5f2;
+}
+
+.dashboard-page .dashboard-metric {
+  transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.dashboard-page .dashboard-metric:hover,
+.dashboard-page .dashboard-panel:hover {
+  border-color: #bfd0eb;
+  box-shadow: 0 7px 20px #14244112;
+}
+
+.dashboard-page .dashboard-metric:hover {
+  transform: translateY(-2px);
+}
