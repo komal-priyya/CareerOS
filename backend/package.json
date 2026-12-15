@@ -22,12 +22,17 @@
     "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "mammoth": "^1.13.0",
-    "mongoose": "^9.10.2",
-    "multer": "^2.4.0",
+    "mongoose": "^9.13.6",
+    "multer": "^2.5.0",
     "pdf-parse": "^2.4.5",
     "pg": "^8.23.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
+  },
+  "overrides": {
+    "nodemon": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
