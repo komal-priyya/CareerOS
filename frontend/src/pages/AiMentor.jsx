@@ -26,7 +26,7 @@ export default function AiMentor() {
   const [userId, setUserId] = useState('');
   const [chats, setChats] = useState([]);
   const [activeChatId, setActiveChatId] = useState(null);
-  const [messages, setMessages] = useState([]);
+  const messages = chats.find((chat) => chat.id === activeChatId)?.messages || [];
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -45,12 +45,10 @@ export default function AiMentor() {
           localStorage.setItem(USER_KEY, id);
           setChats([]);
           setActiveChatId(null);
-          setMessages([]);
         } else {
           setChats(stored);
           const active = stored[0] || null;
           setActiveChatId(active?.id || null);
-          setMessages(active?.messages || []);
         }
         setUserId(id);
       })
@@ -65,20 +63,21 @@ export default function AiMentor() {
   }, []);
 
   useEffect(() => {
-    if (!userId) return;
-    const next = chats.map((chat) => chat.id === activeChatId
-      ? { ...chat, title: chatTitle(messages), messages, updatedAt: new Date().toISOString() }
-      : chat);
-    if (activeChatId && !next.some((chat) => chat.id === activeChatId) && messages.length) {
-      next.unshift({ id: activeChatId, title: chatTitle(messages), messages, updatedAt: new Date().toISOString() });
-    }
-    setChats(next);
-    saveHistoryForUser(userId, next);
-  }, [messages, userId, activeChatId]);
+    if (userId) saveHistoryForUser(userId, chats);
+  }, [userId, chats]);
+
+  function appendMessage(chatId, message) {
+    setChats((previous) => {
+      const existing = previous.find((chat) => chat.id === chatId);
+      const nextMessages = [...(existing?.messages || []), message];
+      const updated = { id: chatId, title: chatTitle(nextMessages), messages: nextMessages, updatedAt: new Date().toISOString() };
+      return existing ? previous.map((chat) => chat.id === chatId ? updated : chat) : [updated, ...previous];
+    });
+  }
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages]);
+  }, [activeChatId, messages.length]);
 
   async function ask(event) {
     event.preventDefault();
@@ -89,7 +88,7 @@ export default function AiMentor() {
     setBusy(true);
     const chatId = activeChatId || `chat-${Date.now()}`;
     if (!activeChatId) setActiveChatId(chatId);
-    setMessages((previous) => [...previous, { role: 'user', text: prompt }]);
+    appendMessage(chatId, { role: 'user', text: prompt });
     try {
       const response = await fetch(`${API}/mentor/ask`, {
         method: 'POST',
@@ -99,7 +98,7 @@ export default function AiMentor() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || 'Unable to answer this question');
-      setMessages((previous) => [...previous, { role: 'mentor', text: data.answer, sources: data.sources, generated: data.generated, mode: data.mode }]);
+      appendMessage(chatId, { role: 'mentor', text: data.answer, sources: data.sources, generated: data.generated, mode: data.mode });
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -110,7 +109,6 @@ export default function AiMentor() {
   function startNewChat() {
     if (busy) return;
     setActiveChatId(null);
-    setMessages([]);
     setQuestion('');
     setError('');
   }
@@ -118,7 +116,6 @@ export default function AiMentor() {
   function openChat(chat) {
     if (busy) return;
     setActiveChatId(chat.id);
-    setMessages(chat.messages || []);
     setQuestion('');
     setError('');
   }
@@ -130,7 +127,6 @@ export default function AiMentor() {
     if (userId) saveHistoryForUser(userId, remaining);
     if (activeChatId === chatId) {
       setActiveChatId(null);
-      setMessages([]);
     }
   }
 
