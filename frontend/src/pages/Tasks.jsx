@@ -1,5 +1,4 @@
 
-import React from "react";
 import { useEffect, useState, useRef } from "react";
 import './Tasks.css';
 
@@ -57,7 +56,7 @@ const [activeFilter, setActiveFilter] = useState("all");
 
   // CREATE TASK FORM STATE
   const [FormData, setFormData] = useState(() => {
-    let saved = {};
+    let saved;
 
     try {
       saved = JSON.parse(localStorage.getItem("taskDraft")) || {};
@@ -101,8 +100,7 @@ const [activeFilter, setActiveFilter] = useState("all");
 
   // SAVE FORM DRAFT
   useEffect(() => {
-    const { resourceFiles, ...draft } = FormData;
-    localStorage.setItem("taskDraft", JSON.stringify({ ...draft, resourceFiles: [] }));
+    localStorage.setItem("taskDraft", JSON.stringify({ ...FormData, resourceFiles: [] }));
   }, [FormData]);
 
   // CREATE FORM CHANGE
@@ -239,7 +237,7 @@ const [activeFilter, setActiveFilter] = useState("all");
           )
         );
       } catch (error) {
-        console.error("Fetch tasks error:", err);
+        console.error("Fetch tasks error:", error);
         setTasksError("Unable to load tasks");
       } finally {
         setTasksLoading(false);

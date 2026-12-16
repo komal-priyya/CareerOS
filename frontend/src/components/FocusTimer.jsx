@@ -1,35 +1,31 @@
 import { useEffect, useState } from "react";
 
-const FOCUS_DURATION = 25 * 60;
-
 function FocusTimer({ task, onClose }) {
   const [duration, setDuration] = useState(25);
 
-const [secondsLeft, setSecondsLeft] = useState(25 * 60);
-  const [isRunning, setIsRunning] = useState(false);
+  const [{ secondsLeft, isRunning }, setTimer] = useState({ secondsLeft: 25 * 60, isRunning: false });
 
   useEffect(() => {
     if (!isRunning) return;
 
     const intervalId = setInterval(() => {
-      setSecondsLeft((prev) => Math.max(prev - 1, 0));
+      setTimer((previous) => {
+        if (!previous.isRunning) return previous;
+        const nextSeconds = Math.max(previous.secondsLeft - 1, 0);
+        return { secondsLeft: nextSeconds, isRunning: nextSeconds > 0 };
+      });
     }, 1000);
 
     return () => clearInterval(intervalId);
   }, [isRunning]);
 
-  useEffect(() => {
-    if (secondsLeft === 0) {
-      setIsRunning(false);
-    }
-  }, [secondsLeft]);
   const handleDurationChange = (e) => {
   const value = e.target.value;
 
   setDuration(value);
 
   if (value !== "" && Number(value) > 0) {
-    setSecondsLeft(Number(value) * 60);
+    setTimer((previous) => ({ ...previous, secondsLeft: Number(value) * 60 }));
   }
 };
 
@@ -41,10 +37,10 @@ const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   ).padStart(2, "0")}`;
 
   const handleReset = () => {
-  setIsRunning(false);
-    if (!isValidDuration) return;
-
-  setSecondsLeft(Number(duration) * 60);
+  setTimer((previous) => ({
+    secondsLeft: isValidDuration ? Number(duration) * 60 : previous.secondsLeft,
+    isRunning: false,
+  }));
 
 
 };
@@ -91,7 +87,7 @@ const isValidDuration =
       <div className="flex justify-center gap-3">
         <button
           type="button"
-          onClick={() => setIsRunning((prev) => !prev)}
+          onClick={() => setTimer((previous) => ({ ...previous, isRunning: !previous.isRunning }))}
           disabled={!isValidDuration || secondsLeft === 0}
           className="rounded-lg bg-blue-600 px-5 py-2 text-white"
         >
