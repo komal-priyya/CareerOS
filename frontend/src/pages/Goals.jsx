@@ -18,15 +18,12 @@ export default function Goals() {
   const [saving, setSaving] = useState(false);
   const [showForm, setShowForm] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const [goalResponse, taskResponse, projectResponse] = await Promise.all([
-        fetch(`${API}/goals`, { credentials: 'include' }),
-        fetch(`${API}/tasks/getallTasks`, { credentials: 'include' }),
-        fetch(`${API}/projects`, { credentials: 'include' }),
-      ]);
+  const loadData = useCallback(() => {
+    return Promise.all([
+      fetch(`${API}/goals`, { credentials: 'include' }),
+      fetch(`${API}/tasks/getallTasks`, { credentials: 'include' }),
+      fetch(`${API}/projects`, { credentials: 'include' }),
+    ]).then(async ([goalResponse, taskResponse, projectResponse]) => {
       const [goalData, taskData, projectData] = await Promise.all([goalResponse.json(), taskResponse.json(), projectResponse.json()]);
       if (!goalResponse.ok) throw new Error(goalData.message || 'Unable to load goals');
       if (!taskResponse.ok) throw new Error(taskData.message || 'Unable to load tasks');
@@ -34,11 +31,9 @@ export default function Goals() {
       setGoals(goalData.data || []);
       setTasks(taskData.data || []);
       setProjects((projectData.data || []).filter((project) => project.canEdit));
-    } catch (loadError) {
+    }).catch((loadError) => {
       setError(loadError.message || 'Unable to load your goals');
-    } finally {
-      setLoading(false);
-    }
+    }).finally(() => setLoading(false));
   }, []);
 
   useEffect(() => { loadData(); }, [loadData]);

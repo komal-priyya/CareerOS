@@ -16,15 +16,15 @@ export default function Journal() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch(API, { credentials: "include" });
+  const load = useCallback(() => fetch(API, { credentials: "include" })
+    .then(async (response) => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Unable to load your journal");
-      setEntries(data.entries || []); setError("");
-    } catch (err) { setError(err.message); }
-    finally { setLoading(false); }
-  }, []);
+      setEntries(data.entries || []);
+      setError("");
+    })
+    .catch((error) => setError(error.message))
+    .finally(() => setLoading(false)), []);
   useEffect(() => { load(); }, [load]);
 
   const filtered = useMemo(() => entries.filter((entry) => entry.kind === mode && `${entry.title} ${entry.content}`.toLowerCase().includes(query.toLowerCase())), [entries, mode, query]);

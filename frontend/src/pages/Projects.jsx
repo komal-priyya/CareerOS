@@ -11,21 +11,30 @@ export default function Projects() {
   const [projects, setProjects] = useState([]); const [tasks, setTasks] = useState([]); const [goals, setGoals] = useState([]);
   const [form, setForm] = useState(emptyForm); const [editing, setEditing] = useState(null); const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState(''); const [notice, setNotice] = useState('');
-  const [shareProject, setShareProject] = useState(''); const [shareEmail, setShareEmail] = useState(''); const [suggestions, setSuggestions] = useState([]);
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [projectResponse, taskResponse, goalResponse] = await Promise.all([fetch(`${API}/projects`, { credentials: 'include' }), fetch(`${API}/tasks/getallTasks`, { credentials: 'include' }), fetch(`${API}/goals`, { credentials: 'include' })]);
+  const [shareProject, setShareProject] = useState(''); const [shareEmail, setShareEmail] = useState(''); const [suggestionResult, setSuggestionResult] = useState({ email: '', project: '', users: [] });
+  const suggestions = shareEmail.trim().length >= 2 && suggestionResult.email === shareEmail && suggestionResult.project === shareProject ? suggestionResult.users : [];
+  const load = useCallback(() => {
+    return Promise.all([fetch(`${API}/projects`, { credentials: 'include' }), fetch(`${API}/tasks/getallTasks`, { credentials: 'include' }), fetch(`${API}/goals`, { credentials: 'include' })]).then(async ([projectResponse, taskResponse, goalResponse]) => {
       const [projectData, taskData, goalData] = await Promise.all([projectResponse.json(), taskResponse.json(), goalResponse.json()]);
       if (!projectResponse.ok || !taskResponse.ok || !goalResponse.ok) throw new Error('Unable to load project data');
       setProjects(projectData.data || []); setTasks(taskData.data || []); setGoals(goalData.data || []);
-    } catch (e) { setError(e.message); } finally { setLoading(false); }
+    }).catch((error) => setError(error.message)).finally(() => setLoading(false));
   }, []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    if (shareEmail.trim().length < 2 || !shareProject) { setSuggestions([]); return; }
-    const timer = setTimeout(async () => { try { const r = await fetch(`${API}/projects/users/search?q=${encodeURIComponent(shareEmail)}`, { credentials: 'include' }); const d = await r.json(); setSuggestions(d.data || []); } catch { setSuggestions([]); } }, 250);
-    return () => clearTimeout(timer);
+    if (shareEmail.trim().length < 2 || !shareProject) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(`${API}/projects/users/search?q=${encodeURIComponent(shareEmail)}`, { credentials: 'include' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Unable to search users');
+        if (!cancelled) setSuggestionResult({ email: shareEmail, project: shareProject, users: data.data || [] });
+      } catch {
+        if (!cancelled) setSuggestionResult({ email: shareEmail, project: shareProject, users: [] });
+      }
+    }, 250);
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [shareEmail, shareProject]);
   const save = async (event) => {
     event.preventDefault(); if (saving) return; setSaving(true); setError(''); setNotice('');
@@ -35,11 +44,11 @@ export default function Projects() {
       body.append('tasks', JSON.stringify(form.tasks)); body.append('goals', JSON.stringify(form.goals)); form.files.forEach((file) => body.append('resourceFiles', file));
       const response = await fetch(editing ? `${API}/projects/${editing._id}` : `${API}/projects`, { method: editing ? 'PATCH' : 'POST', credentials: 'include', body });
       const data = await response.json(); if (!response.ok) throw new Error(data.message || 'Unable to save project');
-      await load(); setNotice(editing ? 'Project updated.' : 'Project created.'); setForm(emptyForm()); setEditing(null); setShowForm(false);
+      setLoading(true); await load(); setNotice(editing ? 'Project updated.' : 'Project created.'); setForm(emptyForm()); setEditing(null); setShowForm(false);
     } catch (e) { setError(e.message); } finally { setSaving(false); }
   };
   const edit = (project) => { setEditing(project); setForm({ ...emptyForm(), title: project.title, description: project.description || '', status: project.status, links: project.resources.filter((r) => r.type === 'link').map((r) => r.url).concat([]), tasks: relationIds(project.tasks), goals: relationIds(project.goals), existingFiles: project.resources.filter((r) => r.type === 'file') }); if (!project.resources.some((r) => r.type === 'link')) setForm((f) => ({ ...f, links: [''] })); setShowForm(true); setError(''); };
-  const remove = async (project) => { if (!window.confirm(`Delete “${project.title}”?`)) return; try { const r = await fetch(`${API}/projects/${project._id}`, { method: 'DELETE', credentials: 'include' }); const d = await r.json(); if (!r.ok) throw new Error(d.message); await load(); setNotice('Project deleted.'); } catch (e) { setError(e.message); } };
+  const remove = async (project) => { if (!window.confirm(`Delete “${project.title}”?`)) return; try { const r = await fetch(`${API}/projects/${project._id}`, { method: 'DELETE', credentials: 'include' }); const d = await r.json(); if (!r.ok) throw new Error(d.message); setLoading(true); await load(); setNotice('Project deleted.'); } catch (e) { setError(e.message); } };
   const share = async (project, email = shareEmail) => { try { const r = await fetch(`${API}/projects/${project._id}/share`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }); const d = await r.json(); if (!r.ok) throw new Error(d.message); setProjects((items) => items.map((item) => item._id === project._id ? d.data : item)); setShareEmail(''); setShareProject(''); setNotice(`Shared with ${email}.`); } catch (e) { setError(e.message); } };
   const unshare = async (project, user) => { try { const r = await fetch(`${API}/projects/${project._id}/share/${user._id}`, { method: 'DELETE', credentials: 'include' }); const d = await r.json(); if (!r.ok) throw new Error(d.message); setProjects((items) => items.map((item) => item._id === project._id ? d.data : item)); } catch (e) { setError(e.message); } };
   const toggle = (field, id) => setForm((current) => ({ ...current, [field]: current[field].includes(id) ? current[field].filter((value) => value !== id) : [...current[field], id] }));

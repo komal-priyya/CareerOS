@@ -3,10 +3,27 @@ import { Link, useLocation } from "react-router-dom";
 import "./Opportunities.css";
 
 
+async function loadDiscoverJobs({ source, query, city, type }) {
+  const params = new URLSearchParams();
+  if (query.trim()) params.set("q", query.trim());
+  if (source === "jobsforce" && city.trim()) params.set("city", city.trim());
+  if (source === "jobsforce" && type) params.set("job_type", type);
+  params.set("source", source);
+  const response = await fetch(`http://localhost:5000/api/opportunities/discover?${params}`, { credentials: "include" });
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.message || "Failed to fetch discover jobs");
+  }
+
+  const data = await response.json();
+  return data.opportunities;
+}
+
 const Opportunities = () => {
 const location = useLocation();
 const [discoverJobs, setDiscoverJobs] = useState([]);
-const [discoverLoading, setDiscoverLoading] = useState(false);
+const [discoverLoading, setDiscoverLoading] = useState(true);
 const [discoverError, setDiscoverError] = useState("");
 const [discoverQuery, setDiscoverQuery] = useState("");
 const [discoverCity, setDiscoverCity] = useState("");
@@ -26,7 +43,7 @@ const [showSavedJobs, setShowSavedJobs] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
   const [livePage, setLivePage] = useState(1);
   const livePageSize = 9;
-  const [notice, setNotice] = useState(location.state?.created ? "Opportunity created successfully." : "");
+  const [notice] = useState(location.state?.created ? "Opportunity created successfully." : "");
 
   const toggleSavedJob = (job) => {
     setSavedJobs((previous) => {
@@ -91,20 +108,7 @@ const fetchDiscoverJobs = async ({ source = discoverSource, query = discoverQuer
     setDiscoverJobs([]);
     setLivePage(1);
     try {
-      const params = new URLSearchParams();
-      if (query.trim()) params.set("q", query.trim());
-      if (source === "jobsforce" && city.trim()) params.set("city", city.trim());
-      if (source === "jobsforce" && type) params.set("job_type", type);
-      params.set("source", source);
-      const response = await fetch(`http://localhost:5000/api/opportunities/discover?${params}`, { credentials: "include" });
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.message || "Failed to fetch discover jobs");
-      }
-
-      const data = await response.json();
-      setDiscoverJobs(data.opportunities);
+      setDiscoverJobs(await loadDiscoverJobs({ source, query, city, type }));
     } catch (error) {
       setDiscoverError(error.message || "Unable to load live opportunities");
     } finally {
@@ -112,7 +116,14 @@ const fetchDiscoverJobs = async ({ source = discoverSource, query = discoverQuer
     }
   };
 
-useEffect(() => { fetchDiscoverJobs(); }, []);
+useEffect(() => {
+  let cancelled = false;
+  loadDiscoverJobs({ source: 'jobsforce', query: '', city: '', type: '' })
+    .then((jobs) => { if (!cancelled) setDiscoverJobs(jobs); })
+    .catch((error) => { if (!cancelled) setDiscoverError(error.message || 'Unable to load live opportunities'); })
+    .finally(() => { if (!cancelled) setDiscoverLoading(false); });
+  return () => { cancelled = true; };
+}, []);
 
 
   if (loading) {
@@ -126,7 +137,6 @@ useEffect(() => { fetchDiscoverJobs(); }, []);
   const filteredOpportunities = statusFilter === "all"
     ? opportunities
     : opportunities.filter((opportunity) => opportunity.reviewStatus === statusFilter);
-  const livePageCount = Math.max(1, Math.ceil(discoverJobs.length / livePageSize));
   const jobsToDisplay = showSavedJobs ? savedJobs : discoverJobs;
   const displayPageCount = Math.max(1, Math.ceil(jobsToDisplay.length / livePageSize));
   const visibleDiscoverJobs = jobsToDisplay.slice((livePage - 1) * livePageSize, livePage * livePageSize);

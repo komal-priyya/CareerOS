@@ -22,16 +22,15 @@ export default function Applications() {
   const [editingId, setEditingId] = useState(null);
   const [showForm, setShowForm] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const response = await fetch(API, { credentials: "include" });
+  const load = useCallback(() => fetch(API, { credentials: "include" })
+    .then(async (response) => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.message || "Could not load applications");
       setApplications(data.applications || []);
       setError("");
-    } catch (e) { setError(e.message); }
-    finally { setLoading(false); }
-  }, []);
+    })
+    .catch((error) => setError(error.message))
+    .finally(() => setLoading(false)), []);
   useEffect(() => { load(); }, [load]);
 
   const visible = useMemo(() => applications.filter((item) => (filter === "All stages" || item.currentStage === filter) && `${item.company} ${item.role}`.toLowerCase().includes(search.toLowerCase())), [applications, filter, search]);
